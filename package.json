@@ -37,6 +37,10 @@
       {
         "from": "build/engine",
         "to": "engine"
+      },
+      {
+        "from": "build/engine/node_modules",
+        "to": "engine/node_modules"
       }
     ],
     "win": {

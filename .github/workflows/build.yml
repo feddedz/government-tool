@@ -25,10 +25,15 @@ jobs:
         shell: pwsh
         timeout-minutes: 3
         run: |
-          $app = Start-Process "release/win-unpacked/government only.exe" -PassThru
+          $app = Start-Process "release/win-unpacked/government only.exe" -PassThru -RedirectStandardError app.log
           $headers = @{ "Sec-Fetch-Site" = "same-origin" }
+          $deadline = (Get-Date).AddSeconds(60)
+          while (-not (Test-NetConnection 127.0.0.1 -Port 47811 -InformationLevel Quiet -WarningAction SilentlyContinue)) {
+            if ((Get-Date) -gt $deadline) { Get-Content app.log; throw "The app's server did not start" }
+            Start-Sleep 1
+          }
           foreach ($path in "/gov/", "/", "/api/cctv/sources") {
-            $response = Invoke-WebRequest "http://127.0.0.1:47811$path" -Headers $headers -MaximumRetryCount 30 -RetryIntervalSec 1 -TimeoutSec 60
+            $response = Invoke-WebRequest "http://127.0.0.1:47811$path" -Headers $headers -TimeoutSec 60
             "$path $($response.StatusCode) $($response.RawContentLength) bytes"
           }
           $app.Refresh()
