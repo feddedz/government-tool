@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>/government only</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="vendor/leaflet/leaflet.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<nav class="rail" aria-label="Sections">
+  <p class="brand">/government only</p>
+  <div role="tablist" aria-orientation="vertical">
+    <button role="tab" id="tab-globe" aria-controls="globe">Globe</button>
+    <button role="tab" id="tab-cameras" aria-controls="cameras">Cameras</button>
+    <button role="tab" id="tab-image" aria-controls="image">Image</button>
+    <button role="tab" id="tab-people" aria-controls="people">People</button>
+    <button role="tab" id="tab-settings" aria-controls="settings">Settings</button>
+  </div>
+  <p class="fine">Independent tool. Not affiliated with any government agency.</p>
+</nav>
+
+<main>
+  <section id="globe" role="tabpanel" aria-labelledby="tab-globe" hidden></section>
+
+  <section id="cameras" role="tabpanel" aria-labelledby="tab-cameras" hidden>
+    <div class="column list">
+      <form id="place-form" class="stack">
+        <label for="place-input">Go to a place</label>
+        <div class="row">
+          <input id="place-input" type="search" placeholder="City or address" autocomplete="off">
+          <button>Go</button>
+        </div>
+      </form>
+      <ul id="place-results" class="plain" aria-live="polite"></ul>
+      <label for="camera-filter">Filter cameras</label>
+      <input id="camera-filter" type="search" placeholder="Name, city or operator" autocomplete="off">
+      <p id="camera-status" class="fine" role="status">Loading public cameras…</p>
+      <ul id="camera-list" class="plain rows"></ul>
+    </div>
+    <div id="map" aria-label="Camera map"></div>
+    <aside id="info" class="column info" aria-label="Info">
+      <div class="empty">
+        <h2>Info</h2>
+        <p>Pick a camera, or click anywhere on the map, to see the picture, the police contact number for that area and the area in Google Maps.</p>
+      </div>
+    </aside>
+  </section>
+
+  <section id="image" role="tabpanel" aria-labelledby="tab-image" hidden>
+    <div class="column image-in">
+      <h2>Find where a photo was taken</h2>
+      <label id="drop" class="drop" tabindex="0">
+        <input id="file" type="file" accept="image/*" class="visually-hidden">
+        <span id="drop-text">Choose, drop or paste an image</span>
+        <img id="preview" alt="" hidden>
+      </label>
+      <div id="image-actions" hidden>
+        <label for="hint">What you already know <span class="fine">(optional)</span></label>
+        <input id="hint" type="text" placeholder="e.g. taken in summer, probably Portugal">
+        <button id="estimate" class="primary">Estimate location from the scene</button>
+        <p class="fine">Sends a resized copy, without its metadata, to Anthropic using your API key. Everything else on this page runs on your computer.</p>
+        <h3>Reverse image search</h3>
+        <p class="fine">Copies the image, then opens the site. Paste it there with Ctrl+V.</p>
+        <div class="row wrap" id="reverse"></div>
+        <p id="copy-status" class="fine" role="status"></p>
+      </div>
+    </div>
+    <div id="findings" class="column findings">
+      <p class="empty">Results appear here: GPS and camera details stored in the file, text on signs, a location estimate, and an edit check.</p>
+    </div>
+  </section>
+
+  <section id="people" role="tabpanel" aria-labelledby="tab-people" hidden>
+    <div class="column narrow">
+      <h2>TruePeopleSearch</h2>
+      <p>Opens the matching search on truepeoplesearch.com in your browser. The site covers the United States and may not load from other countries.</p>
+      <form class="stack card" data-people="name">
+        <h3>By name</h3>
+        <label>Full name <input name="name" required autocomplete="off"></label>
+        <label><span>City, state or ZIP <span class="fine">(optional)</span></span> <input name="where" autocomplete="off"></label>
+        <button>Search name</button>
+      </form>
+      <form class="stack card" data-people="phone">
+        <h3>By phone</h3>
+        <label>US phone number <input name="phone" type="tel" required autocomplete="off"></label>
+        <button>Search phone</button>
+      </form>
+      <form class="stack card" data-people="address">
+        <h3>By address</h3>
+        <label>Street address <input name="street" required autocomplete="off"></label>
+        <label>City, state or ZIP <input name="where" required autocomplete="off"></label>
+        <button>Search address</button>
+      </form>
+      <p id="people-status" role="status" class="error"></p>
+      <p class="fine">Records there are often outdated or about someone else with the same name. US law (FCRA) bars using them for hiring, tenant, credit or insurance decisions, and using them to harass or stalk someone is a crime.</p>
+    </div>
+  </section>
+
+  <section id="settings" role="tabpanel" aria-labelledby="tab-settings" hidden>
+    <div class="column narrow">
+      <h2>Settings</h2>
+      <p>The app works without keys. Each one adds something, is billed by its provider, and is stored encrypted on this computer.</p>
+      <form id="keys" class="stack"></form>
+      <p id="keys-status" role="status"></p>
+      <h3>Credits</h3>
+      <p class="fine">Globe and camera feeds: God's Eye View by Bilawal Sidhu (MIT), run unmodified apart from the page title and key loading. Maps © OpenStreetMap contributors; imagery © Esri. Camera pictures belong to the agencies that publish them. Submarine cable data by TeleGeography is for non-commercial use only.</p>
+    </div>
+  </section>
+</main>
+<script src="vendor/leaflet/leaflet.js"></script>
+<script src="vendor/cluster/leaflet.markercluster-global.js"></script>
+<script src="vendor/hls/hls.light.min.js"></script>
+<script src="vendor/exifr/full.umd.js"></script>
+<script src="vendor/tesseract/tesseract.min.js"></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>

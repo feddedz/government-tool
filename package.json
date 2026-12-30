@@ -1,0 +1,77 @@
+{
+  "name": "government-only",
+  "productName": "government only",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Desktop OSINT workspace: God's Eye View globe, public cameras, photo location tools and people-search links.",
+  "author": "feddedz",
+  "license": "MIT",
+  "type": "module",
+  "main": "app/main.js",
+  "scripts": {
+    "engine": "node scripts/build-engine.mjs",
+    "start": "electron .",
+    "serve": "node scripts/serve.mjs",
+    "test": "node --test",
+    "dist": "electron-builder --win --x64 --publish never",
+    "dist:portable": "electron-builder --win portable --x64 --publish never"
+  },
+  "build": {
+    "appId": "com.feddedz.governmentonly",
+    "productName": "government only",
+    "directories": {
+      "output": "release",
+      "buildResources": "assets"
+    },
+    "files": [
+      "app/**/*",
+      "THIRD_PARTY_NOTICES.md",
+      "!**/*.map",
+      "!node_modules/tesseract.js-core/*.wasm",
+      "!node_modules/tesseract.js-core/tesseract-core{,-simd,-relaxedsimd}.js",
+      "!node_modules/tesseract.js-core/tesseract-core{,-simd,-relaxedsimd}.wasm.js",
+      "!node_modules/@tesseract.js-data/eng/4.0.0/**",
+      "!node_modules/@anthropic-ai/sdk/src/**"
+    ],
+    "extraResources": [
+      {
+        "from": "build/engine",
+        "to": "engine"
+      }
+    ],
+    "win": {
+      "target": [
+        "portable",
+        "nsis"
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "artifactName": "government-only-${version}-setup.${ext}"
+    },
+    "portable": {
+      "artifactName": "government-only-${version}-portable.${ext}"
+    }
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.25.0",
+    "@tesseract.js-data/eng": "^1.0.0",
+    "connect": "^3.7.0",
+    "exifr": "^7.1.3",
+    "hls.js": "^1.7.5",
+    "leaflet": "^1.9.4",
+    "leaflet.markercluster": "^2.0.0",
+    "tesseract.js": "^7.0.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@vercel/nft": "^1.11.23",
+    "electron": "^45.8.3",
+    "electron-builder": "^26.18.0"
+  },
+  "engines": {
+    "node": ">=24"
+  }
+}
