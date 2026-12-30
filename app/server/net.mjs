@@ -9,15 +9,24 @@ export class UserError extends Error {
   }
 }
 
-/** Fetch JSON with a deadline, naming the service in any failure. */
+const RETRY_AFTER_MS = 1500;
+
+/** Fetch JSON with a deadline, naming the service in any failure. One server error is retried. */
 export async function fetchJson(service, url, options = {}, fetchImpl = fetch) {
+  const { timeoutMs = 20_000, retryMs = RETRY_AFTER_MS, ...init } = options;
+  const attempt = () => fetchImpl(url, {
+    ...init,
+    headers: { 'User-Agent': USER_AGENT, ...init.headers },
+    signal: AbortSignal.timeout(timeoutMs),
+  });
   let response;
   try {
-    response = await fetchImpl(url, {
-      ...options,
-      headers: { 'User-Agent': USER_AGENT, ...options.headers },
-      signal: AbortSignal.timeout(options.timeoutMs ?? 20_000),
-    });
+    response = await attempt();
+    if (response.status >= 500) {
+      await response.body?.cancel();
+      await new Promise((resolve) => setTimeout(resolve, retryMs));
+      response = await attempt();
+    }
   } catch (error) {
     throw new UserError(
       error?.name === 'TimeoutError'

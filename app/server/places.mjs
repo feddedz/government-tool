@@ -12,7 +12,7 @@ export function createPlaces({ fetchImpl = fetch, spacingMs = SPACING_MS } = {})
   function request(path) {
     if (cache.has(path)) return cache.get(path);
     const result = queue.then(() =>
-      fetchJson('OpenStreetMap place search', NOMINATIM + path, {}, fetchImpl),
+      fetchJson('OpenStreetMap', NOMINATIM + path, { retryMs: spacingMs }, fetchImpl),
     );
     queue = result
       .catch(() => {})
@@ -38,6 +38,22 @@ export function createPlaces({ fetchImpl = fetch, spacingMs = SPACING_MS } = {})
         lat: Number(row.lat),
         lon: Number(row.lon),
       }));
+    },
+
+    /** Police stations in a box reaching about `km` from the point, with their OSM tags. */
+    policeNear({ lat, lon }, km) {
+      const up = km / 111;
+      const across = Math.min(up / Math.max(Math.cos((lat * Math.PI) / 180), 0.1), 90);
+      const params = new URLSearchParams({
+        q: '[amenity=police]',
+        viewbox: [lon - across, lat + up, lon + across, lat - up].map((n) => n.toFixed(4)).join(),
+        bounded: '1',
+        format: 'jsonv2',
+        addressdetails: '1',
+        extratags: '1',
+        limit: '40',
+      });
+      return request(`/search?${params}`);
     },
 
     async reverse({ lat, lon }) {

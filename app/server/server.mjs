@@ -13,7 +13,7 @@ import connect from 'connect';
 import { createGeolocator } from './geolocate.mjs';
 import { parsePoint, UserError } from './net.mjs';
 import { createPlaces } from './places.mjs';
-import { createPolice, emergencyNumber } from './police.mjs';
+import { createPolice, policeNumbers } from './police.mjs';
 
 const UI_DIR = fileURLToPath(new URL('../ui/', import.meta.url));
 const require = createRequire(import.meta.url);
@@ -165,6 +165,7 @@ export async function startServer({
   const httpServer = http.createServer(app);
   const places = services.places ?? createPlaces();
   const police = services.police ?? createPolice({
+    places,
     googleKey: env.GOOGLE_MAPS_SERVER_API_KEY || env.GOOGLE_MAPS_API_KEY,
   });
   const geolocate = services.geolocate ?? createGeolocator({ apiKey: env.ANTHROPIC_API_KEY });
@@ -201,7 +202,7 @@ export async function startServer({
     'GET /search': async (url) => ({ results: await places.search(url.searchParams.get('q')) }),
     'GET /place': async (url) => {
       const place = await places.reverse(pointOf(url));
-      return { ...place, emergency: emergencyNumber(place.countryCode) };
+      return { ...place, ...policeNumbers(place.countryCode) };
     },
     'GET /police': (url) => police.near(pointOf(url)),
     'POST /geolocate': async (_url, req) => geolocate(await readJson(req)),

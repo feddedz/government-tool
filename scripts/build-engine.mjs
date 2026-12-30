@@ -74,6 +74,8 @@ const { fileList, warnings } = await nodeFileTrace(
     'server/standalone/voiceTools.js',
     'server/standalone/api-not-found.js',
     'server/standalone/google-token-unavailable.js',
+    // Loaded with createRequire, which the trace does not follow.
+    'node_modules/ws/index.js',
   ].map((file) => path.join(src, file)),
   { base: src },
 );

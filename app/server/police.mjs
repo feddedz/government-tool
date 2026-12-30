@@ -1,6 +1,5 @@
 import { distanceM, fetchJson } from './net.mjs';
 
-const OVERPASS_URL = 'https://overpass-api.de/api/interpreter';
 const PLACES_URL = 'https://places.googleapis.com/v1/places:searchNearby';
 
 /** The number that reaches the police in an emergency, by country. */
@@ -13,25 +12,29 @@ for (const code of (
   'AT BE BG HR CY CZ DK EE FI FR DE GR HU IT LV LT LU MT NL PL PT RO SK SI ES SE'
 ).split(' ')) EMERGENCY[code] = '112';
 
-export const emergencyNumber = (countryCode) => EMERGENCY[countryCode] ?? null;
+/** One non-emergency police number for the whole country, where there is one. */
+const NON_EMERGENCY = { GB: '101', NZ: '105', AU: '131 444' };
 
-/** Police stations from an Overpass answer; tags follow the OSM `amenity=police` schema. */
-export function stationsFromOverpass(payload) {
-  return (payload.elements ?? []).flatMap((element) => {
-    const lat = element.lat ?? element.center?.lat;
-    const lon = element.lon ?? element.center?.lon;
-    if (!Number.isFinite(lat) || !Number.isFinite(lon)) return [];
-    const tags = element.tags ?? {};
-    const street = [tags['addr:housenumber'], tags['addr:street']].filter(Boolean).join(' ');
-    return [{
-      name: tags.name ?? tags.operator ?? 'Police station',
+export const policeNumbers = (countryCode) => ({
+  emergency: EMERGENCY[countryCode] ?? null,
+  nonEmergency: NON_EMERGENCY[countryCode] ?? null,
+});
+
+/** Police stations from Nominatim rows, which carry each place's OpenStreetMap tags. */
+export function stationsFromOsm(rows) {
+  return rows.map((row) => {
+    const tags = row.extratags ?? {};
+    const address = row.address ?? {};
+    const street = [address.house_number, address.road].filter(Boolean).join(' ');
+    return {
+      name: row.name || tags.operator || 'Police station',
       phone: tags.phone ?? tags['contact:phone'] ?? '',
-      address: [street, tags['addr:city']].filter(Boolean).join(', '),
+      address: [street, address.city ?? address.town ?? address.village].filter(Boolean).join(', '),
       website: tags.website ?? tags['contact:website'] ?? '',
-      lat,
-      lon,
-    }];
-  });
+      lat: Number(row.lat),
+      lon: Number(row.lon),
+    };
+  }).filter((s) => Number.isFinite(s.lat) && Number.isFinite(s.lon));
 }
 
 export function stationsFromGoogle(payload) {
@@ -55,12 +58,11 @@ export function rankStations(stations, point) {
       // A station is often mapped as both a building and a point.
       const key = `${station.name}|${station.phone}|${station.lat.toFixed(3)}|${station.lon.toFixed(3)}`;
       return !seen.has(key) && seen.add(key);
-    })
-    .slice(0, 8);
+    });
 }
 
 /** Police stations near a point: Google Places when a key is set, else OpenStreetMap. */
-export function createPolice({ googleKey, fetchImpl = fetch } = {}) {
+export function createPolice({ googleKey, places, fetchImpl = fetch } = {}) {
   const cache = new Map();
 
   async function fromGoogle(point) {
@@ -86,21 +88,11 @@ export function createPolice({ googleKey, fetchImpl = fetch } = {}) {
     return stationsFromGoogle(payload);
   }
 
-  async function fromOverpass(point) {
-    for (const radius of [8_000, 40_000]) {
-      const query =
-        `[out:json][timeout:20];nwr["amenity"="police"]` +
-        `(around:${radius},${point.lat.toFixed(5)},${point.lon.toFixed(5)});out tags center 80;`;
-      const payload = await fetchJson('OpenStreetMap (Overpass)', OVERPASS_URL, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-        body: new URLSearchParams({ data: query }).toString(),
-        timeoutMs: 25_000,
-      }, fetchImpl);
-      const stations = stationsFromOverpass(payload);
-      if (stations.some((s) => s.phone) || radius === 40_000) return stations;
-    }
-    return [];
+  /** Look wider only when nothing close by lists a phone number. */
+  async function fromOsm(point) {
+    const close = stationsFromOsm(await places.policeNear(point, 9));
+    if (close.some((s) => s.phone)) return close;
+    return [...close, ...stationsFromOsm(await places.policeNear(point, 30))];
   }
 
   return {
@@ -118,7 +110,7 @@ export function createPolice({ googleKey, fetchImpl = fetch } = {}) {
       }
       result ??= {
         source: 'OpenStreetMap',
-        stations: rankStations(await fromOverpass(point), point),
+        stations: rankStations(await fromOsm(point), point),
       };
       result.note = note;
       cache.set(key, result);

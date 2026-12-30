@@ -178,25 +178,28 @@ function policeRows(result, area) {
   const rows = [el('h3', {}, 'Police contact')];
   if (area?.emergency)
     rows.push(el('p', {}, 'Emergency in ', area.country, ': ', el('strong', {}, area.emergency)));
+  if (area?.nonEmergency)
+    rows.push(el('p', {}, 'Not an emergency: ', el('strong', {}, area.nonEmergency)));
   if (result.status === 'rejected')
     return [...rows, el('p', { className: 'error' }, result.reason.message), where ? search : ''];
 
   const { stations, source: from, note } = result.value;
   if (note) rows.push(el('p', { className: 'error' }, note));
-  // A station nobody has listed a number for is less use than one a little further away.
+  // Always the nearest station, then the nearest ones that list a number.
   const withPhone = stations.filter((s) => s.phone);
-  for (const station of (withPhone.length ? withPhone : stations).slice(0, 3)) {
+  const shown = new Set([...stations.slice(0, 1), ...withPhone.slice(0, 2)]);
+  for (const station of shown) {
     rows.push(el('div', { className: 'station' },
       station.phone ? el('span', { className: 'phone' }, station.phone) : '',
-      el('span', {}, station.name),
+      el('span', {}, station.name, station.phone ? '' : ' (no number listed)'),
       el('span', { className: 'fine' },
         [distance(station.distanceM) + ' away', station.address].filter(Boolean).join(' · ')),
       station.website ? link('Website', station.website) : ''));
   }
   if (!stations.length) rows.push(el('p', {}, 'No police station is listed within 30 km.'));
-  else if (!withPhone.length) rows.push(el('p', {}, 'None of these stations has a phone number listed.'));
+  else if (!withPhone.length) rows.push(el('p', {}, 'No station within 30 km has a phone number listed.'));
   rows.push(el('p', { className: 'fine' },
-    `Listed on ${from}. The nearest station may not be the one that covers this address.`));
+    `Listed on ${from}. A station nearby may not be the one that covers this address.`));
   if (where) rows.push(search);
   return rows;
 }
